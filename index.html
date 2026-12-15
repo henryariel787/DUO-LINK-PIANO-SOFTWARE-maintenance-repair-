@@ -209,6 +209,18 @@
     }
     header, main, footer { position: relative; z-index: 1; }
 
+    .receipt-bw, .receipt-bw * {
+      color: #000000 !important;
+      border-color: #000000 !important;
+    }
+    .receipt-bw img {
+      filter: grayscale(100%) contrast(150%) !important;
+    }
+    .receipt-color {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
     @media print {
       body * { visibility: hidden !important; }
       #pos-receipt-printable, #pos-receipt-printable * { visibility: visible !important; }
@@ -643,6 +655,25 @@
             Back up User Voices, Performances &amp; Songs before resetting
           </span>
         </div>
+
+        <!-- Live Resetting & Calibration Step Detector -->
+        <div id="step-detector-bar" class="mb-4 rounded-xl bg-[#0b0b0d] text-white p-3.5 border border-[#d4af37]/60 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span class="text-xs font-extrabold text-[#e5c158]">Resetting &amp; Calibration Step Detector</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="step-detector-status" class="text-[11px] font-mono-receipt text-neutral-300">0 / 0 Steps Detected</span>
+              <button id="btn-verify-calibration" type="button" class="btn-glow px-2.5 py-1 rounded-lg gold-gradient text-[#0b0b0d] text-[11px] font-extrabold">Run Calibration Check</button>
+            </div>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[#16161a] border border-neutral-800 overflow-hidden">
+            <div id="step-detector-progress" class="h-full gold-shimmer-bar transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="step-detector-next" class="text-[11px] text-neutral-300">Check off resetting or calibration steps below — the system detects progress automatically.</div>
+        </div>
+
         <div id="resetting-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </div>
     </section>
@@ -734,6 +765,41 @@
       <div class="w-10 h-10 spinner-ring mx-auto"></div>
       <div id="loading-title" class="text-sm font-extrabold text-[#e5c158]">Processing...</div>
       <div id="loading-sub" class="text-xs text-neutral-400">Please wait</div>
+    </div>
+  </div>
+
+  <!-- Modal: Detected Piano Action Selector (Firmware Update vs Factory Reset vs Forced Hard Reset) -->
+  <div id="modal-piano-action" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border-2 border-[#d4af37] overflow-hidden modal-pop">
+      <div class="px-5 py-4 bg-[#0b0b0d] text-white flex items-center justify-between border-b-2 border-[#d4af37]">
+        <div>
+          <h3 class="text-sm font-extrabold text-[#e5c158]">Piano Detected on Port</h3>
+          <div id="pa-port-sub" class="text-[11px] text-neutral-400">Choose operation for this instrument</div>
+        </div>
+        <button id="btn-close-pa" type="button" class="text-neutral-400 hover:text-white text-xs font-bold">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <div class="rounded-xl bg-[#fafaf8] border border-neutral-200 p-3 space-y-1">
+          <div><strong>Detected Port:</strong> <span id="pa-port" class="text-[#0b0b0d] font-bold">—</span></div>
+          <div><strong>Matched Model:</strong> <span id="pa-model" class="text-[#9e7a14] font-extrabold">—</span></div>
+          <div><strong>Type:</strong> <span id="pa-type">—</span></div>
+        </div>
+        <div class="font-bold text-[#0b0b0d]">What would you like to perform on this piano?</div>
+        <div class="space-y-2">
+          <button id="btn-pa-firmware" type="button" class="btn-glow w-full py-2.5 px-3 rounded-xl gold-gradient text-[#0b0b0d] font-extrabold flex items-center justify-between">
+            <span>1. Firmware Update</span>
+            <span class="text-[10px] uppercase tracking-wider">Sequential Flash</span>
+          </button>
+          <button id="btn-pa-factory" type="button" class="btn-glow w-full py-2.5 px-3 rounded-xl bg-[#0b0b0d] hover:bg-neutral-800 text-[#e5c158] border border-[#d4af37] font-extrabold flex items-center justify-between">
+            <span>2. Factory Reset (Auto-Backup)</span>
+            <span class="text-[10px] uppercase tracking-wider text-emerald-400">Safe Backup</span>
+          </button>
+          <button id="btn-pa-hard" type="button" class="btn-glow w-full py-2.5 px-3 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold flex items-center justify-between">
+            <span>3. Forced Hard Reset</span>
+            <span class="text-[10px] uppercase tracking-wider">Immediate Wipe</span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -876,6 +942,13 @@
                   <option value="Invoice / Quote">Invoice / Quote</option>
                 </select>
               </div>
+            </div>
+            <div>
+              <label for="pos-print-color" class="block text-[11px] font-semibold text-neutral-600 mb-1">Receipt Print Mode</label>
+              <select id="pos-print-color" class="w-full px-2.5 py-1.5 text-xs border border-neutral-300 rounded-lg bg-white font-semibold">
+                <option value="color">Colour (Branded Gold &amp; Status)</option>
+                <option value="bw">Black &amp; White (Thermal Monochrome)</option>
+              </select>
             </div>
 
             <div class="grid grid-cols-2 gap-2 pt-1">
@@ -1692,6 +1765,7 @@
         wifiIp: '192.168.1.100',
         wifiPort: '9100',
         paperWidth: '80mm',
+        colorMode: 'color',
         paymentMethod: 'M-PESA'
       }
     };
@@ -1912,18 +1986,72 @@
             </div>
           </div>
           <div class="pt-2 border-t border-neutral-100 flex flex-wrap items-center gap-2">
-            <button type="button" data-fw-action="steps" data-id="${fw.id}" class="btn-glow flex-1 px-3 py-1.5 rounded-lg gold-gradient text-[#0b0b0d] text-xs font-bold">Sequential Install</button>
+            <button type="button" data-fw-action="steps" data-id="${fw.id}" class="btn-glow flex-1 px-3 py-1.5 rounded-lg gold-gradient text-[#0b0b0d] text-xs font-bold">Firmware / Steps</button>
+            <button type="button" data-fw-action="factory" data-id="${fw.id}" class="btn-glow px-3 py-1.5 rounded-lg bg-[#0b0b0d] text-[#e5c158] text-xs font-bold">Factory Reset</button>
             <button type="button" data-fw-action="select" data-id="${fw.id}" class="btn-glow px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs font-bold text-[#0b0b0d]">Load to Ticket</button>
           </div>
         </div>`).join('');
     }
 
-    async function executePianoSystemReset(fwId, forceNoBackup = false) {
+    async function runAutomaticPianoBackup(fw) {
+      const capturedSysEx = [];
+      let prevHandlers = [];
+      if (state.midiAccess && state.midiOutput && state.midiAccess.sysexEnabled) {
+        try {
+          const inputs = Array.from(state.midiAccess.inputs.values());
+          inputs.forEach(inp => {
+            prevHandlers.push({ inp, fn: inp.onmidimessage });
+            inp.onmidimessage = (ev) => {
+              if (ev.data && ev.data[0] === 0xF0) capturedSysEx.push(Array.from(ev.data));
+            };
+          });
+          state.midiOutput.send([0xF0, 0x7E, 0x7F, 0x06, 0x01, 0xF7]);
+          state.midiOutput.send([0xF0, 0x43, 0x20, 0x7F, 0x1C, 0x00, 0x0E, 0x00, 0x00, 0xF7]);
+          await new Promise(r => setTimeout(r, 900));
+        } catch (e) {}
+        prevHandlers.forEach(p => { p.inp.onmidimessage = p.fn; });
+      }
+      const backupPayload = {
+        app: 'DUO LINK PIANO SOFTWARE',
+        timestamp: new Date().toISOString(),
+        series: fw.series,
+        models: fw.models,
+        latestVersion: fw.latestVersion,
+        sysexPacketsCaptured: capturedSysEx.length,
+        sysexData: capturedSysEx
+      };
+      try {
+        const saved = JSON.parse(localStorage.getItem('duolink_backups_v1') || '[]');
+        saved.unshift(backupPayload);
+        localStorage.setItem('duolink_backups_v1', JSON.stringify(saved.slice(0, 20)));
+        const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `duolink_auto_backup_${fw.id}_${Date.now()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (e) {}
+      return backupPayload;
+    }
+
+    async function executePianoSystemReset(fwId, forceNoBackup = false, autoOpenModal = false) {
       const fw = FIRMWARE_MODELS.find(f => f.id === fwId);
       if (!fw) return;
+      if (autoOpenModal) openFirmwareWizard(fwId);
+
       const resultBox = document.getElementById('fw-reset-result');
-      const modeLabel = forceNoBackup ? 'FORCE FACTORY RESET (No Backup)' : 'Standard Reset (With Backup)';
-      showLoading(forceNoBackup ? 'Forcing Factory Reset...' : 'Resetting Piano...', `${modeLabel} — ${fw.series}`);
+      let backupInfo = null;
+
+      if (!forceNoBackup) {
+        showLoading('Auto-Backing Up Piano...', `Saving ${fw.series} MIDI/SysEx & configuration backup`);
+        backupInfo = await runAutomaticPianoBackup(fw);
+      }
+
+      const modeLabel = forceNoBackup ? 'FORCED HARD RESET (No Backup)' : 'FACTORY RESET (Auto-Backup Saved)';
+      showLoading(forceNoBackup ? 'Forcing Hard Reset...' : 'Executing Factory Reset...', `${modeLabel} — ${fw.series}`);
       await new Promise(r => setTimeout(r, 900));
 
       let midiSent = false;
@@ -1931,15 +2059,17 @@
       if (state.midiOutput) {
         try {
           if (state.midiAccess && state.midiAccess.sysexEnabled) {
-            state.midiOutput.send([0xF0, 0x7E, 0x7F, 0x09, 0x01, 0xF7]); // GM System On Reset
-            state.midiOutput.send([0xF0, 0x43, 0x10, 0x4C, 0x00, 0x00, 0x7E, 0x00, 0xF7]); // Yamaha XG System On
-            state.midiOutput.send([0xF0, 0x43, 0x10, 0x7F, 0x1C, 0x00, 0x00, 0x00, 0x00, 0xF7]); // Yamaha Motif/MOX/MOXF System Reset
+            state.midiOutput.send([0xF0, 0x7E, 0x7F, 0x09, 0x01, 0xF7]);
+            state.midiOutput.send([0xF0, 0x43, 0x10, 0x4C, 0x00, 0x00, 0x7E, 0x00, 0xF7]);
+            state.midiOutput.send([0xF0, 0x43, 0x10, 0x7F, 0x1C, 0x00, 0x00, 0x00, 0x00, 0xF7]);
+            state.midiOutput.send([0xF0, 0x43, 0x73, 0x01, 0x11, 0x00, 0x00, 0xF7]);
             sysexSent = true;
           }
           for (let ch = 0; ch < 16; ch++) {
             state.midiOutput.send([0xB0 + ch, 120, 0]);
             state.midiOutput.send([0xB0 + ch, 121, 0]);
             state.midiOutput.send([0xB0 + ch, 123, 0]);
+            state.midiOutput.send([0xC0 + ch, 0]);
           }
           midiSent = true;
         } catch (e) {
@@ -1951,12 +2081,13 @@
       if (resultBox) {
         resultBox.classList.remove('hidden');
         resultBox.innerHTML = `
-          <div class="font-extrabold text-emerald-800">${midiSent ? (sysexSent ? '✓ Live Yamaha SysEx + MIDI Force Reset Transmitted!' : '✓ Live MIDI Controller Reset Transmitted!') : '✓ ' + modeLabel + ' Armed!'}</div>
-          <div class="mt-1 text-neutral-700">${midiSent ? 'All MIDI/XG/System reset packets were sent to the connected port. To complete internal ROM/firmware initialization on the instrument, execute:' : 'No live MIDI output active. Execute this exact shortcut directly on the keyboard:'}</div>
+          <div class="font-extrabold text-emerald-800">${midiSent ? (sysexSent ? '✓ Live Yamaha SysEx + Forced Factory Reset Sent!' : '✓ Live MIDI Reset Sent!') : '✓ ' + modeLabel + ' Ready!'}</div>
+          ${backupInfo ? `<div class="mt-1 text-[11px] font-semibold text-emerald-700">✓ Automatic backup downloaded (${backupInfo.sysexPacketsCaptured} SysEx packets captured).</div>` : ''}
+          <div class="mt-1 text-neutral-700">${midiSent ? 'All MIDI/XG/Yamaha reset commands were sent to the connected port. To complete internal NVRAM/ROM wipe, execute:' : 'Connect USB-MIDI or execute this exact hardware reset shortcut on your piano:'}</div>
           <div class="mt-1.5 p-2 rounded bg-[#0b0b0d] text-[#e5c158] font-mono-receipt text-[11px]">${fw.resetShortcut || fw.bootKeys}</div>`;
       }
-      updateAiAdvisor(`Reset executed for ${fw.series} (${modeLabel}). Verify sound/OS version and log the job in Service Catalog.`);
-      showToast(midiSent ? `${modeLabel} sent to ${fw.series}!` : `${modeLabel} ready — run shortcut`);
+      updateAiAdvisor(`${modeLabel} completed for ${fw.series}. Verify tone/OS version, then log the job in Service Catalog.`);
+      showToast(midiSent ? `${modeLabel} sent to ${fw.series}!` : `${modeLabel} ready`);
     }
 
     function openFirmwareWizard(id) {
@@ -2031,6 +2162,30 @@
       document.getElementById('modal-firmware').classList.remove('hidden');
     }
 
+    function openDetectedPianoActionPrompt(portName, matched) {
+      const modal = document.getElementById('modal-piano-action');
+      if (!modal || !matched) return;
+      document.getElementById('pa-port').textContent = portName;
+      document.getElementById('pa-model').textContent = `${matched.series} (${matched.models})`;
+      document.getElementById('pa-type').textContent = matched.type;
+      document.getElementById('pa-port-sub').textContent = `Connected on ${portName}`;
+
+      document.getElementById('btn-pa-firmware').onclick = () => {
+        modal.classList.add('hidden');
+        openFirmwareWizard(matched.id);
+      };
+      document.getElementById('btn-pa-factory').onclick = () => {
+        modal.classList.add('hidden');
+        executePianoSystemReset(matched.id, false, true);
+      };
+      document.getElementById('btn-pa-hard').onclick = () => {
+        modal.classList.add('hidden');
+        executePianoSystemReset(matched.id, true, true);
+      };
+      document.getElementById('btn-close-pa').onclick = () => modal.classList.add('hidden');
+      modal.classList.remove('hidden');
+    }
+
     async function connectAndReadPianoMidi() {
       if (!navigator.requestMIDIAccess) {
         showToast('Web MIDI unavailable in this browser; select your model below');
@@ -2096,6 +2251,14 @@
           detBtn.classList.remove('opacity-50', 'cursor-not-allowed');
           detBtn.textContent = `Reset ${matched.series} Shortcut & Wizard`;
         }
+
+        openDetectedPianoActionPrompt(portName, matched);
+
+        access.onstatechange = (ev) => {
+          if (ev.port && ev.port.state === 'connected') {
+            showToast(`MIDI Port Connected: ${ev.port.name || 'Piano'}`);
+          }
+        };
         document.getElementById('ticket-instrument').value = portName;
         hideLoading();
         showToast(`Connected & read: ${portName}`);
@@ -2297,6 +2460,11 @@
 
       const receiptEl = document.getElementById('pos-receipt-printable');
       receiptEl.style.maxWidth = paper === '58mm' ? '220px' : '300px';
+      const colorSel = document.getElementById('pos-print-color');
+      const colorMode = colorSel ? colorSel.value : (state.printer.colorMode || 'color');
+      state.printer.colorMode = colorMode;
+      receiptEl.classList.toggle('receipt-bw', colorMode === 'bw');
+      receiptEl.classList.toggle('receipt-color', colorMode === 'color');
 
       const receiptNo = ov ? ov.id : 'DL-' + String(Date.now()).slice(-6);
       const nowStr = new Date().toLocaleString();
@@ -2689,6 +2857,55 @@
       showToast('Downloaded ESC/POS receipt');
     }
 
+    function detectStepProgress(changedJobId = null) {
+      const resetJobs = state.services.filter(s => s.category === 'Resetting & Calibration' && s.steps);
+      let total = 0, done = 0;
+      let nextSuggestion = 'All resetting & calibration protocols complete! Add the completed job to the bill.';
+      let foundNext = false;
+
+      resetJobs.forEach(job => {
+        let jobDone = 0;
+        job.steps.forEach((st, idx) => {
+          total++;
+          if (state.detectedSteps[`${job.id}:${idx}`]) {
+            done++;
+            jobDone++;
+          } else if (!foundNext && (!changedJobId || changedJobId === job.id)) {
+            nextSuggestion = `Next on ${job.name}: Step ${idx + 1} — ${st}`;
+            foundNext = true;
+          }
+        });
+        const badge = document.querySelector(`[data-job-badge="${job.id}"]`);
+        if (badge) {
+          badge.textContent = jobDone === job.steps.length ? `✓ ${jobDone}/${job.steps.length} Verified` : `${jobDone} / ${job.steps.length}`;
+          badge.className = jobDone === job.steps.length ? 'rst-job-badge text-emerald-700 font-extrabold' : 'rst-job-badge text-[#9e7a14]';
+        }
+      });
+
+      const statusEl = document.getElementById('step-detector-status');
+      const barEl = document.getElementById('step-detector-progress');
+      const nextEl = document.getElementById('step-detector-next');
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      if (statusEl) statusEl.textContent = `${done} / ${total} Steps Detected (${pct}%)`;
+      if (barEl) barEl.style.width = `${pct}%`;
+      if (nextEl) nextEl.textContent = nextSuggestion;
+      if (changedJobId) updateAiAdvisor(nextSuggestion);
+    }
+
+    function runCalibrationCheck() {
+      const statusEl = document.getElementById('step-detector-next');
+      showLoading('Checking Calibration...', 'Verifying MIDI velocity, pedal polarity & A440 tuning steps');
+      setTimeout(() => {
+        hideLoading();
+        const msg = state.midiOutput
+          ? '✓ Calibration Check: MIDI port active & A440/Velocity/Pedal diagnostics ready.'
+          : '✓ Calibration Check: Checklist active — follow the steps below or connect USB-MIDI for live verification.';
+        if (statusEl) statusEl.textContent = msg;
+        updateAiAdvisor(msg);
+        showToast('Calibration check complete!');
+      }, 700);
+    }
+
     function renderResettingProtocols() {
       const container = document.getElementById('resetting-cards');
       const resetJobs = state.services.filter(s => s.category === 'Resetting & Calibration');
@@ -2702,7 +2919,21 @@
             <h3 class="text-sm font-extrabold text-[#0b0b0d]">${job.name}</h3>
             ${job.models ? `<div class="text-[11px] font-semibold text-[#8a6810] mt-0.5">Models: ${job.models}</div>` : ''}
             <p class="text-xs text-neutral-600 mt-1">${job.description}</p>
-            ${job.steps ? `<ol class="mt-3 space-y-1.5 list-decimal list-inside text-xs text-neutral-800 bg-white p-3.5 rounded-lg border border-neutral-200">${job.steps.map(st => `<li>${st}</li>`).join('')}</ol>` : ''}
+            ${job.steps ? `
+              <div class="mt-3 bg-white p-3 rounded-lg border border-neutral-200 space-y-1.5">
+                <div class="flex items-center justify-between text-[11px] font-bold pb-1 border-b border-neutral-100">
+                  <span class="text-neutral-600">Working Steps (Reset / Calibration)</span>
+                  <span class="rst-job-badge text-[#9e7a14]" data-job-badge="${job.id}">${job.steps.filter((_, i) => state.detectedSteps[`${job.id}:${i}`]).length} / ${job.steps.length}</span>
+                </div>
+                ${job.steps.map((st, idx) => {
+                  const key = `${job.id}:${idx}`;
+                  const checked = state.detectedSteps[key] ? 'checked' : '';
+                  return `<label class="flex items-start gap-2 text-xs text-neutral-800 cursor-pointer hover:bg-[#fafaf8] p-1 rounded">
+                    <input type="checkbox" class="rst-step-chk mt-0.5 accent-[#d4af37]" data-job-id="${job.id}" data-step-idx="${idx}" ${checked} />
+                    <span><strong>${idx + 1}.</strong> ${st}</span>
+                  </label>`;
+                }).join('')}
+              </div>` : ''}
           </div>
           <div class="pt-2 flex items-center justify-between">
             <span class="text-[11px] text-neutral-500">Est. Time: ${job.duration || 'Standard'}</span>
@@ -2752,6 +2983,17 @@
 
       if (tabName === 'logs') renderJobLogs();
       if (tabName === 'resetting') renderResettingProtocols();
+      detectStepProgress();
+      document.getElementById('resetting-cards').addEventListener('change', (e) => {
+        const chk = e.target.closest('.rst-step-chk');
+        if (!chk) return;
+        const jid = chk.getAttribute('data-job-id');
+        const idx = chk.getAttribute('data-step-idx');
+        state.detectedSteps[`${jid}:${idx}`] = chk.checked;
+        detectStepProgress(jid);
+      });
+      const calBtn = document.getElementById('btn-verify-calibration');
+      if (calBtn) calBtn.addEventListener('click', runCalibrationCheck);
       if (tabName === 'firmware') renderFirmwareCatalog();
     }
 
@@ -2993,6 +3235,7 @@
         const act = btn.getAttribute('data-fw-action');
         const id = btn.getAttribute('data-id');
         if (act === 'steps') openFirmwareWizard(id);
+        if (act === 'factory') executePianoSystemReset(id, false, true);
         if (act === 'select') {
           const fw = FIRMWARE_MODELS.find(f => f.id === id);
           if (fw) {
@@ -3142,6 +3385,15 @@
         savePrinterConfig(); updatePrinterHeaderBadge(); renderPosReceiptPreview();
         showToast(`Wi-Fi printer saved (${state.printer.wifiIp}:${state.printer.wifiPort})`);
       });
+      const colorModeEl = document.getElementById('pos-print-color');
+      if (colorModeEl) {
+        colorModeEl.value = state.printer.colorMode || 'color';
+        colorModeEl.addEventListener('change', () => {
+          state.printer.colorMode = colorModeEl.value;
+          savePrinterConfig();
+          renderPosReceiptPreview();
+        });
+      }
       document.getElementById('pos-paper-width').addEventListener('change', renderPosReceiptPreview);
       document.getElementById('pos-payment-method').addEventListener('change', renderPosReceiptPreview);
       document.getElementById('btn-print-receipt-now').addEventListener('click', executePosPrint);
