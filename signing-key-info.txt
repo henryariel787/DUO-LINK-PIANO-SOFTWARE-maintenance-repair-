@@ -1,0 +1,10 @@
+Keep this file and signing.keystore in a safe place. You'll need these files if you want to upload future versions of your PWA to the Google Play Store.
+
+Key store file: signing.keystore
+Key store password: LWd62DpTmX2A
+Key alias: my-key-alias
+Key password: LWd62DpTmX2A
+Signer's full name: DUO LINK Admin
+Signer's organization: DUO LINK PIANO SOFTWARE
+Signer's organizational unit: Engineering
+Signer's country code: US

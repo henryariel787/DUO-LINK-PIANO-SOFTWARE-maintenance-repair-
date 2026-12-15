@@ -1,5 +1,6 @@
-const CACHE_NAME = 'duolink-piano-v4';
+const CACHE_NAME = 'duolink-piano-v6';
 const ASSETS = [
+  './',
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
